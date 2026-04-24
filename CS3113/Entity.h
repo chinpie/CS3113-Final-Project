@@ -11,8 +11,25 @@ enum Direction
     DOWN,
     IDLING,
     SPINNING,
-    CAUGHT
-}; // For walkings
+    CAUGHT,
+    FALL,
+    SWORDATTACK,
+    SWORDATTACK2,
+    SWORDATTACK3,
+    CROUCH,
+    DODGEROLL,
+    Blood1,
+    Blood2,
+    Blood3,
+    Blood4,
+    Blood5,
+    Blood6,
+    Blood7,
+    Blood8,
+    Blood9,
+    WALLCLIMB,
+    DEATH
+};
 enum EntityStatus
 {
     ACTIVE,
@@ -24,16 +41,16 @@ enum EntityType
     BLOCK,
     PLATFORM,
     NPC,
-    POKEBALL,
-    NONE
+    VFX,
+    NOTHING
 };
 enum AIType
 {
     WANDERER,
     FOLLOWER,
     LERPER,
-    JUMPER,
-    HOPPER
+    SWORDATTACKER,
+    RUNNER
 };
 enum AIState
 {
@@ -60,8 +77,23 @@ private:
     std::map<Direction, std::vector<int>> mAnimationAtlas;
     std::vector<int> mAnimationIndices;
     Direction mDirection;
+
+    Rectangle entityRec;
+    float prevWidth;
     int mFrameSpeed;
-    int playerLives = 3;
+    int mLastAttackFrame;
+    float playerHealth = 200.0f;
+    float playerStamina = 90.0f;
+    float maxStamina = 90.0f;
+    float StaminaRegenRate = 45;
+    float StaminaRegenDelay = 0.0f;
+    float maxHealth = 200.0f;
+    float facing;
+    float mAttackCooldown = 0.0f;
+    float mDodgeCooldown = 0.0f;
+    float mDecisionTimer = 0.0f;
+    int mLastAttackUsed = -1;
+    int mComboStep = 0;
 
     int mCurrentFrameIndex = 0;
     float mAnimationTime = 0.0f;
@@ -70,10 +102,12 @@ private:
     float mJumpFactor = 5.0f;
 
     bool mIsJumping = false;
+    bool mIsPushing = false;
+    bool isAttacking = false;
     float mJumpingPower = 0.0f;
 
     int mSpeed;
-    float mLastHitTime = GetTime() - 900.0f;
+    bool mhasAttacked = false;
     float mAngle;
 
     bool mIsCollidingTop = false;
@@ -82,6 +116,9 @@ private:
     bool mIsCollidingLeft = false;
     bool canShake = false;
     bool mHasJumped = true;
+    float mColliderOffsetY = 0.0f;
+
+    Color mTint = WHITE;
 
     EntityStatus mEntityStatus = ACTIVE;
     EntityType mEntityType;
@@ -92,7 +129,7 @@ private:
     void checkCollisionY(Entity *collidableEntities, int collisionCheckCount);
     void checkCollisionY(Map *map);
 
-    void checkCollisionX(Entity *collidableEntities, int collisionCheckCount);
+    void checkCollisionX(Entity *collidableEntities, int collisionCheckCount, float deltaTime);
     void checkCollisionX(Map *map);
 
     void resetColliderFlags()
@@ -108,13 +145,13 @@ private:
     void AIWander();
     void AIFollow(Entity *target);
     void AILerp(Entity *target, float deltaTime);
-    void AIHop(float deltaTime, Entity *player);
-    void AIJump(Entity *target, float deltaTime);
+    void AIRun(Entity *target, float deltaTime);
+    void AISwordAttack(Entity *target, float deltaTime);
 
 public:
     static constexpr int DEFAULT_SIZE = 250;
     static constexpr int DEFAULT_SPEED = 200;
-    static constexpr int DEFAULT_FRAME_SPEED = 14;
+    static constexpr int DEFAULT_FRAME_SPEED = 4;
     static constexpr float Y_COLLISION_THRESHOLD = 0.5f;
 
     Entity();
@@ -127,6 +164,8 @@ public:
     ~Entity();
 
     bool isColliding(Entity *other);
+
+    bool isAttackColliding(Entity *other);
 
     void update(float deltaTime, Entity *player, Map *map,
                 Entity *collidableEntities, int collisionCheckCount);
@@ -176,6 +215,15 @@ public:
     int getFrameSpeed() const { return mFrameSpeed; }
     float getJumpingPower() const { return mJumpingPower; }
     bool isJumping() const { return mIsJumping; }
+    bool animationLock()
+    {
+        return (mDirection == SWORDATTACK ||
+                mDirection == DODGEROLL ||
+                mDirection == WALLCLIMB ||
+                mDirection == SWORDATTACK2 ||
+                mDirection == SWORDATTACK3 ||
+                mDirection == DEATH);
+    }
     int getSpeed() const { return mSpeed; }
     float getAngle() const { return mAngle; }
     EntityType getEntityType() const { return mEntityType; }
@@ -186,10 +234,15 @@ public:
     bool isCollidingBottom() const { return mIsCollidingBottom; }
 
     std::map<Direction, std::vector<int>> getAnimationAtlas() const { return mAnimationAtlas; }
+    std::vector<Direction> swordAttacks = {SWORDATTACK, SWORDATTACK2, SWORDATTACK3};
 
     void setPosition(Vector2 newPosition)
     {
         mPosition = newPosition;
+    }
+    void setFrameIndex(int newIndex)
+    {
+        mCurrentFrameIndex = newIndex;
     }
     void setMovement(Vector2 newMovement)
     {
@@ -223,6 +276,7 @@ public:
     {
         mSpeed = newSpeed;
     }
+    void FrameSpecificMovement();
     void setFrameSpeed(int newSpeed)
     {
         mFrameSpeed = newSpeed;
@@ -254,14 +308,6 @@ public:
     {
         mAIType = newType;
     }
-    void setPlayerLives(int life)
-    {
-        playerLives = life;
-    }
-    int getPlayerLives()
-    {
-        return playerLives;
-    }
     EntityStatus checkActive()
     {
         return mEntityStatus;
@@ -289,6 +335,89 @@ public:
     void setCanShake(bool value)
     {
         canShake = value;
+    }
+    void setTint(Color newColor)
+    {
+        mTint = newColor;
+    }
+    void simpleAttack()
+    {
+        mDirection = SWORDATTACK;
+    }
+    float getHealth()
+    {
+        return playerHealth;
+    }
+    void setHealth(float newHealth)
+    {
+        playerHealth = newHealth;
+    }
+    float getStamina()
+    {
+        return playerStamina;
+    }
+    void setStamina(float newStamina);
+
+    float getMaxHealth()
+    {
+        return maxHealth;
+    }
+    float getMaxStamina()
+    {
+        return maxStamina;
+    }
+    float setStaminaDelay(float newDelay)
+    {
+        StaminaRegenDelay = newDelay;
+    }
+    Direction getEntityFacing()
+    {
+        if (facing >= 0)
+        {
+            return RIGHT;
+        }
+        else
+        {
+            return LEFT;
+        }
+    }
+    void setEntityFacing(Direction dir)
+    {
+        if (dir == LEFT)
+        {
+            facing = -1.0f;
+        }
+        else if (dir == RIGHT)
+        {
+            facing = 1.0f;
+        }
+    }
+    void dodgeRoll()
+    {
+        if (mIsCollidingBottom)
+        {
+            mDirection = DODGEROLL;
+            mCurrentFrameIndex = 0;
+            mAnimationTime = 0.0f;
+        }
+    }
+    void transform(std::map<Direction, std::vector<int>> newAtlas, Texture2D newTexture,
+                   Vector2 newSpriteSheetDimensions)
+    {
+        mAnimationAtlas = newAtlas;
+        mTexture = newTexture;
+        mSpriteSheetDimensions = newSpriteSheetDimensions;
+    }
+    bool justStartedAttack()
+    {
+        for (int i = 0; i < swordAttacks.size(); ++i)
+        {
+            if (mDirection == swordAttacks[i] && mCurrentFrameIndex == 0)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 };
 

@@ -31,8 +31,7 @@ public:
     void build();
     void render();
     bool isSolidTileAt(Vector2 position, float *xOverlap, float *yOverlap);
-
-    int getMapColumns() const { return mMapColumns; };
+    bool isTileAtGrid(int col, int row);
     int getMapRows() const { return mMapRows; };
     float getTileSize() const { return mTileSize; };
     unsigned int *getLevelData() const { return mLevelData; };

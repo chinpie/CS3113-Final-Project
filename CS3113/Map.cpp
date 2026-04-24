@@ -96,3 +96,9 @@ bool Map::isSolidTileAt(Vector2 position, float *xOverlap, float *yOverlap)
 
     return true;
 }
+bool Map::isTileAtGrid(int col, int row)
+{
+    if (col < 0 || col >= mMapColumns || row < 0 || row >= mMapRows)
+        return false;
+    return mLevelData[row * mMapColumns + col] != 0;
+}

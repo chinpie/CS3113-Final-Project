@@ -1,27 +1,30 @@
-#include "WinScreen.h"
+#include "winScreen.h"
 
-WinScreen::WinScreen() : Scene{{0.0f}, nullptr} {}
-WinScreen::WinScreen(Vector2 origin, const char *bgHexCode) : Scene{origin, bgHexCode} {}
+winScreen::winScreen() : Scene{{0.0f}, nullptr} {}
+winScreen::winScreen(Vector2 origin, const char *bgHexCode) : Scene{origin, bgHexCode} {}
 
-WinScreen::~WinScreen() { shutdown(); }
+winScreen::~winScreen() { shutdown(); }
 
-void WinScreen::initialise()
+void winScreen::initialise()
 {
     mGameState.nextSceneID = 0;
+    soulsFont = LoadFont("CS3113/assets/fonts/OptimusPrinceps.ttf");
 }
 
-void WinScreen::update(float deltaTime)
+void winScreen::update(float deltaTime)
 {
 }
 
-void WinScreen::render()
+void winScreen::render()
 {
-    ClearBackground(ColorFromHex(mBGColourHexCode));
-    DrawText("You Have WON!", 600, 400, 20, BLUE);
-    DrawText("Press Enter to Try Again from the Start", 600, 420, 20, RED);
-    DrawText("Credits:\n Jonathan Guy (Amazing Amazing Music)", 600, 440, 20, RED);
+    ClearBackground(BLACK);
+    DrawTextPro(soulsFont, "Congratulations Tarnished You have Won!\nPress enter to play again",
+                {mOrigin.x + 200.0f,
+                 mOrigin.y + 200.0f},
+                mOrigin, 0.0, 40, 10, YELLOW);
 }
 
-void WinScreen::shutdown()
+void winScreen::shutdown()
 {
+    UnloadFont(soulsFont);
 }

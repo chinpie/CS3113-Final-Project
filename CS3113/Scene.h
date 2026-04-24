@@ -5,27 +5,22 @@
 
 struct GameState
 {
-    Entity *pokeTrainer;
-    std::vector<Entity *> pokeBalls;
-    Entity *enemyPokemon = nullptr;
-    Entity *playerLives;
-    int playerLifeCount;
-    Map *map;
-    Entity *diglett;
-    Entity *pidgeotto;
-    Entity *samurott;
+    Entity *player = nullptr;
+    Entity *crow = nullptr;
+    Entity *werewolf = nullptr;
+    Entity *enemyKnight = nullptr;
+    Entity *blood = nullptr;
+    Entity *door = nullptr;
+    std::vector<Entity *> bloodEffects;
+    Map *map = nullptr;
+    Entity *BG1 = nullptr;
     Music bgm;
     Sound jumpSound;
-    Sound pokeCatch;
-    Sound thwomp;
-    Entity *BG1;
-    Entity *pokeBall;
+    Sound swordAttackSound;
+    Sound swordAttackSound2;
+    Sound swordAttackSound3;
+    Sound armorNoise;
     int nextSceneID;
-    bool throwPokeBall;
-    Entity *heart;
-    Sound pokeBallShake;
-    int numPokeBalls;
-    Entity *arceus;
 };
 
 class Scene
@@ -45,8 +40,6 @@ public:
     virtual void shutdown() = 0;
 
     GameState getState() const { return mGameState; }
-    void setLife(int newLife) { mGameState.playerLifeCount = newLife; }
-    void throwPokeBall() { mGameState.throwPokeBall = true; }
     void changeScene(int newId) { mGameState.nextSceneID = newId; }
 
     Vector2 getOrigin() const { return mOrigin; }
